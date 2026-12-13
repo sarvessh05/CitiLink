@@ -1,5 +1,6 @@
 package com.citilink.citizen.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.res.painterResource
+import com.citilink.citizen.R
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -78,11 +81,12 @@ fun TopNavBar(
                         .background(SecondaryTransitBlue),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DirectionsBus,
+                    Image(
+                        painter = painterResource(id = R.drawable.citilink_logo),
                         contentDescription = "CitiLink Logo",
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(10.dp))
                     )
                 }
 

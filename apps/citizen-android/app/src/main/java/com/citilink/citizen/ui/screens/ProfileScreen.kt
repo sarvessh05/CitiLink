@@ -31,17 +31,24 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +57,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.citilink.citizen.data.CitiLinkRepository
+import com.citilink.citizen.data.remote.ApiClient
 import com.citilink.citizen.ui.components.BentoCard
+import kotlinx.coroutines.launch
 import com.citilink.citizen.ui.theme.OccupancyGood
 import com.citilink.citizen.ui.theme.OccupancyGoodContainer
 import com.citilink.citizen.ui.theme.OnOccupancyGood
@@ -77,9 +87,14 @@ data class PastTripItem(
 @Composable
 fun ProfileScreen(
     onRebookRoute: (String) -> Unit = {},
+    onNavigateToStudentPass: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var isCacheRefreshed by remember { mutableStateOf(false) }
+    var serverIpInput by remember { mutableStateOf(ApiClient.getBaseUrl()) }
+    var connectionStatusText by remember { mutableStateOf("Not checked") }
+    var isLiveMode by remember { mutableStateOf(CitiLinkRepository.isLiveApiMode) }
+    val coroutineScope = rememberCoroutineScope()
 
     val pastTrips = listOf(
         PastTripItem("t_1", "Route 12", "CBS West Stand 3", "Panchavati Karanja", "Today • 08:30 PM", "142", 20, "MH-15-GV-0101"),
@@ -185,6 +200,7 @@ fun ProfileScreen(
         // 3. Smart Transit Pass Card
         item {
             BentoCard(
+                onClick = onNavigateToStudentPass,
                 backgroundColor = PrimaryLight,
                 border = null
             ) {
@@ -203,7 +219,7 @@ fun ProfileScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "NMPML Monthly Pass",
+                                text = "NMPML Student Concession Pass",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -228,14 +244,14 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = "ALL-CORRIDOR UNLIMITED",
+                        text = "50% ALL-CORRIDOR UNLIMITED",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.LightGray,
                         letterSpacing = 1.sp
                     )
                     Text(
-                        text = "Valid till 31 Oct 2026 • 23 Days Left",
+                        text = "Valid till 31 May 2027 • Tap to view Anti-Fraud Ring",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White,
@@ -254,10 +270,25 @@ fun ProfileScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(0.65f)
+                                .fillMaxWidth(0.85f)
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(3.dp))
                                 .background(SecondaryTransitBlue)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "OPEN DIGITAL PASS ➔",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF4CD7F6)
                         )
                     }
                 }
@@ -467,6 +498,114 @@ fun ProfileScreen(
                             modifier = Modifier.size(18.dp)
                         )
                     }
+                }
+            }
+        }
+
+        // 5.5 Backend Server Settings & Live Wi-Fi Connectivity
+        item {
+            BentoCard(
+                backgroundColor = SurfaceContainerLowestLight
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.Wifi,
+                                contentDescription = null,
+                                tint = SecondaryTransitBlue,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Backend Server (Phone-on-WiFi)",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryLight
+                            )
+                        }
+
+                        Switch(
+                            checked = isLiveMode,
+                            onCheckedChange = {
+                                isLiveMode = it
+                                CitiLinkRepository.setLiveApiMode(it)
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = SecondaryTransitBlue
+                            )
+                        )
+                    }
+
+                    Text(
+                        text = "Point phone to your laptop's Wi-Fi IP (e.g. 192.168.1.15:8000) for physical device testing.",
+                        fontSize = 11.sp,
+                        color = OutlineLight,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        value = serverIpInput,
+                        onValueChange = { serverIpInput = it },
+                        label = { Text("Server Base URL") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = SecondaryTransitBlue,
+                            unfocusedBorderColor = OutlineVariantLight
+                        ),
+                        singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                ApiClient.updateBaseUrl(serverIpInput)
+                                connectionStatusText = "Base URL updated"
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = SecondaryTransitBlue)
+                        ) {
+                            Text(text = "Apply URL", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        Button(
+                            onClick = {
+                                coroutineScope.launch {
+                                    connectionStatusText = "Pinging..."
+                                    val isHealthy = CitiLinkRepository.checkBackendConnection()
+                                    connectionStatusText = if (isHealthy) "🟢 Connected: 200 OK" else "⚪ Offline / Unreachable"
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceContainerHighLight)
+                        ) {
+                            Text(text = "Ping Server", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PrimaryLight)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        text = "Status: $connectionStatusText",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (connectionStatusText.contains("Connected")) Color(0xFF10B981) else OutlineLight
+                    )
                 }
             }
         }

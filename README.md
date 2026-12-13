@@ -65,30 +65,31 @@ pytest -v
 
 ---
 
-## 📂 Project Structure
+## 🗺️ Where is What? (10-Second Quick Guide)
 
 ```text
 CitiLink/
-├── backend/
-│   ├── alembic/                # Database migrations
-│   ├── alembic.ini             # Alembic configuration
+├── apps/                    <-- EVERYTHING ON A PHYSICAL DEVICE
+│   ├── citizen-android/     <-- Passenger's smartphone app (Live tracking, tickets, passes, SOS)
+│   └── conductor-etm/       <-- Conductor's handheld ticket machine (Cash, on-bus UPI QR, PIN verification)
+├── web/                     <-- EVERYTHING IN A WEB BROWSER
+│   └── admin-portal/        <-- Central Depot Web Portal (Fleet radar, bus dispatch, student pass approvals)
+├── backend/                 <-- EVERYTHING POWERING SERVERS & DATA
+│   ├── alembic/             <-- Database migrations & schema versioning
 │   ├── app/
-│   │   ├── api/                # API router & v1 endpoints
-│   │   │   └── v1/
-│   │   │       ├── endpoints/  # Health, Auth, Routes, Tickets, Telemetry
-│   │   │       └── api.py
-│   │   ├── core/               # App configuration, DB engine, logging
-│   │   ├── models/             # SQLAlchemy ORM models
-│   │   ├── schemas/            # Pydantic validation schemas
-│   │   ├── services/           # Business logic & PIN allocation algorithms
-│   │   └── main.py             # FastAPI entrypoint & middleware
-│   ├── tests/                  # Pytest test suite
-│   ├── pyproject.toml
-│   ├── requirements.txt
-│   └── .env.example
-├── ARCHITECTURE.md             # Technical architecture & DDL design
-├── CITILINK_FINAL.md           # Product & system specification
-├── PRD.md                      # Product Requirements Document
-├── TASK.md                     # Engineering roadmap & task checklist
-└── README.md
+│   │   ├── api/             <-- HTTP REST & WebSocket endpoints (/tickets, /conductor, /passes, /sos)
+│   │   ├── core/            <-- App config, database connections, logging
+│   │   ├── models/          <-- Database tables (Users, Buses, Routes, Tickets, Passes, SOS)
+│   │   ├── schemas/         <-- Input validation & output data shapes (Pydantic)
+│   │   └── services/        <-- Core calculation engines (PIN allocator, fare calculator, geofencing)
+│   ├── scripts/             <-- Transit seed data (Nashik stops, routes, buses)
+│   └── tests/               <-- Automated test suites (Pytest)
+├── docker/                  <-- 1-click database & Redis container setups
+├── docs/                    <-- Architecture diagrams, jury defense scripts & presentation guides
+├── ARCHITECTURE.md          # Complete technical & mathematical specification
+├── CITILINK_FINAL.md        # Full product specification
+├── README.md                # Fast setup guide for new developers
+├── TASK.md                  # Master implementation roadmap
+└── v1.md                    # Verified ledger of what is already built & working
 ```
+

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -54,6 +55,7 @@ import com.citilink.citizen.ui.components.BentoCard
 import com.citilink.citizen.ui.components.QrCodeModal
 import com.citilink.citizen.ui.components.StopProgressTimeline
 import com.citilink.citizen.ui.components.StopTimelineItem
+import com.citilink.citizen.ui.theme.AlertRed
 import com.citilink.citizen.ui.theme.OccupancyGood
 import com.citilink.citizen.ui.theme.OccupancyGoodContainer
 import com.citilink.citizen.ui.theme.OnOccupancyGood
@@ -79,6 +81,7 @@ enum class JourneyStatus {
 @Composable
 fun ActivePinScreen(
     ticket: BookedTicketResult,
+    onSosClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showQrModal by remember { mutableStateOf(false) }
@@ -281,25 +284,48 @@ fun ActivePinScreen(
                             )
                         }
 
-                        // Backup QR Button
-                        OutlinedButton(
-                            onClick = { showQrModal = true },
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = ButtonDefaults.ContentPadding
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.QrCode2,
-                                contentDescription = null,
-                                tint = PrimaryLight,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "QR Code",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = PrimaryLight
-                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            // Emergency SOS Button
+                            OutlinedButton(
+                                onClick = onSosClick,
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = ButtonDefaults.ContentPadding
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Warning,
+                                    contentDescription = "SOS",
+                                    tint = AlertRed,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "SOS",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AlertRed
+                                )
+                            }
+
+                            // Backup QR Button
+                            OutlinedButton(
+                                onClick = { showQrModal = true },
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = ButtonDefaults.ContentPadding
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.QrCode2,
+                                    contentDescription = null,
+                                    tint = PrimaryLight,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "QR",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PrimaryLight
+                                )
+                            }
                         }
                     }
                 }

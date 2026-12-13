@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pos_black">#0A0E17</color>
+    <color name="pos_card">#141D2B</color>
+    <color name="pos_green">#00E676</color>
+    <color name="pos_amber">#FFD600</color>
+    <color name="pos_red">#FF1744</color>
+    <color name="pos_white">#FFFFFF</color>
+</resources>
+

@@ -1,6 +1,8 @@
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.core.logging import logger
 from app.api.v1.api import api_router
@@ -10,6 +12,8 @@ from app.api.v1.api import api_router
 async def lifespan(app: FastAPI):
     # Startup actions
     logger.info(f"Starting {settings.PROJECT_NAME} v{settings.VERSION} [{settings.ENVIRONMENT}]")
+    os.makedirs(settings.MEDIA_DIR, exist_ok=True)
+    os.makedirs(settings.PASS_UPLOAD_DIR, exist_ok=True)
     yield
     # Shutdown actions
     logger.info(f"Shutting down {settings.PROJECT_NAME}")
@@ -24,6 +28,11 @@ app = FastAPI(
     redoc_url=f"{settings.API_V1_STR}/redoc",
     lifespan=lifespan
 )
+
+# Ensure directories exist for static mounting
+os.makedirs(settings.MEDIA_DIR, exist_ok=True)
+os.makedirs(settings.PASS_UPLOAD_DIR, exist_ok=True)
+app.mount("/media", StaticFiles(directory=settings.MEDIA_DIR), name="media")
 
 # CORS Middleware configuration
 app.add_middleware(

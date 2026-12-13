@@ -54,9 +54,26 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 Days
 
+    # Redis & OTP Settings
+    REDIS_HOST: str = "localhost"
+    REDIS_PORT: int = 6379
+    REDIS_DB: int = 0
+    REDIS_PASSWORD: Union[str, None] = None
+    REDIS_URL: Union[str, None] = None
+    OTP_EXPIRE_SECONDS: int = 300  # 5 Minutes
+    ADMIN_DEFAULT_PASSWORD: str = "Admin@123"
+
     # Payment Gateway
     RAZORPAY_KEY_ID: str = "rzp_test_placeholder"
     RAZORPAY_KEY_SECRET: str = "rzp_secret_placeholder"
+
+    # Media & Document Storage
+    MEDIA_DIR: str = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "media")
+    PASS_UPLOAD_DIR: str = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "media", "passes")
+    MAX_UPLOAD_SIZE_BYTES: int = 5 * 1024 * 1024  # 5 MB
+    STUDENT_PASS_DEFAULT_PRICE: float = 250.00
+    COMMUTER_PASS_DEFAULT_PRICE: float = 750.00
+    PASS_VALIDITY_DAYS: int = 30
 
     @property
     def async_database_url(self) -> str:

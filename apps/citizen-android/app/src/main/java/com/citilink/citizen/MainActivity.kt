@@ -10,10 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.citilink.citizen.data.CitiLinkRepository
 import com.citilink.citizen.data.NashikTransitRepository
 import com.citilink.citizen.data.TransitHub
 import com.citilink.citizen.ui.components.AuthModal
@@ -26,12 +28,16 @@ import com.citilink.citizen.ui.screens.BookedTicketResult
 import com.citilink.citizen.ui.screens.BookingScreen
 import com.citilink.citizen.ui.screens.CorridorRadarScreen
 import com.citilink.citizen.ui.screens.HomeScreen
+import com.citilink.citizen.ui.screens.HubConnectScreen
 import com.citilink.citizen.ui.screens.ProfileScreen
+import com.citilink.citizen.ui.screens.StudentPassScreen
 import com.citilink.citizen.ui.theme.CitiLinkTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CitiLinkRepository.initLocalStore(applicationContext)
         enableEdgeToEdge()
         setContent {
             var isDarkMode by remember { mutableStateOf(false) }
@@ -51,16 +57,18 @@ fun CitiLinkMainApp(
     isDarkMode: Boolean = false,
     onToggleDarkMode: () -> Unit = {}
 ) {
+    val coroutineScope = rememberCoroutineScope()
     var selectedTab by remember { mutableStateOf(CitizenNavTab.HOME) }
     var selectedHub by remember { mutableStateOf(NashikTransitRepository.HUB_CBS) }
     var showHubSwitcher by remember { mutableStateOf(false) }
     var showAuthModal by remember { mutableStateOf(false) }
     var userProfile by remember { mutableStateOf(UserAuthProfile()) }
 
-    var activeTravelPin by remember { mutableStateOf<String?>("142") }
+    val initialCachedTicket = remember { CitiLinkRepository.getActiveLocalTicket() }
+    var activeTravelPin by remember { mutableStateOf<String?>(initialCachedTicket?.pin ?: "142") }
     var activeTicketDetails by remember {
         mutableStateOf(
-            BookedTicketResult(
+            initialCachedTicket ?: BookedTicketResult(
                 pin = "142",
                 routeNumber = "Route 12",
                 fromStop = "CBS West Stand 3",
@@ -73,8 +81,14 @@ fun CitiLinkMainApp(
         )
     }
     var showBookingScreen by remember { mutableStateOf(false) }
+    var showHubConnectScreen by remember { mutableStateOf(false) }
+    var showStudentPassScreen by remember { mutableStateOf(false) }
 
-    if (showBookingScreen) {
+    if (showStudentPassScreen) {
+        StudentPassScreen(
+            onBackClick = { showStudentPassScreen = false }
+        )
+    } else if (showBookingScreen) {
         BookingScreen(
             onBackClick = { showBookingScreen = false },
             onBookingSuccess = { result ->
@@ -82,6 +96,26 @@ fun CitiLinkMainApp(
                 activeTravelPin = result.pin
                 showBookingScreen = false
                 selectedTab = CitizenNavTab.ACTIVE_PIN
+            }
+        )
+    } else if (showHubConnectScreen) {
+        HubConnectScreen(
+            onBackClick = { showHubConnectScreen = false },
+            onBookConnectionClick = { fromStop, toStop, fare ->
+                coroutineScope.launch {
+                    val result = CitiLinkRepository.bookCorridorTicket(
+                        routeId = "route_hub_connect",
+                        fromStop = fromStop,
+                        toStop = toStop,
+                        passengerCount = 1,
+                        isSeniorCitizen = false,
+                        paymentMode = "UPI / GPay"
+                    )
+                    activeTicketDetails = result
+                    activeTravelPin = result.pin
+                    showHubConnectScreen = false
+                    selectedTab = CitizenNavTab.ACTIVE_PIN
+                }
             }
         )
     } else {
@@ -108,6 +142,23 @@ fun CitiLinkMainApp(
                         onHubSelected = { selectedHub = it },
                         onNavigateToCorridor = { selectedTab = CitizenNavTab.CORRIDOR },
                         onNavigateToActivePin = { selectedTab = CitizenNavTab.ACTIVE_PIN },
+                        onNavigateToHubConnect = { showHubConnectScreen = true },
+                        onNavigateToStudentPass = { showStudentPassScreen = true },
+                        onFastBookCommute = { commute ->
+                            coroutineScope.launch {
+                                val result = CitiLinkRepository.bookCorridorTicket(
+                                    routeId = commute.id,
+                                    fromStop = commute.fromStop,
+                                    toStop = commute.toStop,
+                                    passengerCount = 1,
+                                    isSeniorCitizen = false,
+                                    paymentMode = "UPI / FastPay"
+                                )
+                                activeTicketDetails = result
+                                activeTravelPin = result.pin
+                                selectedTab = CitizenNavTab.ACTIVE_PIN
+                            }
+                        },
                         onBookBus = { bus ->
                             showBookingScreen = true
                         },
@@ -123,13 +174,26 @@ fun CitiLinkMainApp(
                     )
                 }
                 CitizenNavTab.ACTIVE_PIN -> {
-                    ActivePinScreen(ticket = activeTicketDetails)
+                    ActivePinScreen(
+                        ticket = activeTicketDetails,
+                        onSosClick = {
+                            coroutineScope.launch {
+                                CitiLinkRepository.triggerEmergencySos(
+                                    latitude = 19.9975,
+                                    longitude = 73.7898,
+                                    busId = "bus_101",
+                                    notes = "In-transit distress beacon activated from Active PIN screen"
+                                )
+                            }
+                        }
+                    )
                 }
                 CitizenNavTab.PROFILE -> {
                     ProfileScreen(
                         onRebookRoute = { routeName ->
                             selectedTab = CitizenNavTab.CORRIDOR
-                        }
+                        },
+                        onNavigateToStudentPass = { showStudentPassScreen = true }
                     )
                 }
             }

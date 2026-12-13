@@ -36,8 +36,17 @@ object ApiClient {
         get() = retrofit.create(CitiLinkApiService::class.java)
 
     fun updateBaseUrl(newUrl: String) {
-        baseUrl = if (newUrl.endsWith("/")) newUrl else "$newUrl/"
+        val sanitized = when {
+            newUrl.startsWith("http://") || newUrl.startsWith("https://") -> newUrl
+            else -> "http://$newUrl"
+        }
+        baseUrl = if (sanitized.endsWith("/")) sanitized else "$sanitized/"
         retrofit = buildRetrofit(baseUrl)
+    }
+
+    fun setLanIp(ip: String, port: Int = 8000) {
+        val cleanIp = ip.trim().removePrefix("http://").removePrefix("https://").substringBefore(":")
+        updateBaseUrl("http://$cleanIp:$port/")
     }
 
     fun getBaseUrl(): String = baseUrl

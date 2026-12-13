@@ -55,6 +55,7 @@ Thumbs.db
 *.sqlite
 *.sqlite3
 *.db
+backend/media/
 
 # Node / Admin Dashboard (Future)
 node_modules/
@@ -78,6 +79,7 @@ next-transport-qrcode-app-master/
 
 # Android / Mobile
 **/.gradle/
+**/.kotlin/
 **/local.properties
 **/.idea/
 **/build/

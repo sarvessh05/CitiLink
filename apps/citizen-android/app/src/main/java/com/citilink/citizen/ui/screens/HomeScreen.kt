@@ -24,14 +24,25 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CardMembership
 import androidx.compose.material.icons.rounded.ConfirmationNumber
+import androidx.compose.material.icons.rounded.FlightTakeoff
+import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Train
+import androidx.compose.material.icons.rounded.Work
+import com.citilink.citizen.data.CitiLinkRepository
+import com.citilink.citizen.data.local.FavoriteCommute
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NearMe
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -56,6 +67,7 @@ import com.citilink.citizen.ui.components.LiveBusArrivalCard
 import com.citilink.citizen.ui.theme.OutlineLight
 import com.citilink.citizen.ui.theme.OutlineVariantLight
 import com.citilink.citizen.ui.theme.PrimaryLight
+import com.citilink.citizen.ui.theme.SecondaryContainerBlue
 import com.citilink.citizen.ui.theme.SecondaryTransitBlue
 import com.citilink.citizen.ui.theme.SeniorGold
 import com.citilink.citizen.ui.theme.SeniorGoldContainer
@@ -70,11 +82,17 @@ fun HomeScreen(
     onHubSelected: (TransitHub) -> Unit,
     onNavigateToCorridor: () -> Unit,
     onNavigateToActivePin: () -> Unit,
+    onNavigateToHubConnect: () -> Unit = {},
+    onNavigateToStudentPass: () -> Unit = {},
+    onFastBookCommute: (FavoriteCommute) -> Unit = {},
     onBookBus: (BusArrival) -> Unit,
     activeTravelPin: String? = "142",
     modifier: Modifier = Modifier
 ) {
     var showHubSwitcher by remember { mutableStateOf(false) }
+
+    val favoriteCommutes = remember { CitiLinkRepository.getFavoriteCommutes(spiritualOnly = false) }
+    val spiritualHotpicks = remember { CitiLinkRepository.getFavoriteCommutes(spiritualOnly = true) }
 
     LazyColumn(
         modifier = modifier
@@ -322,7 +340,13 @@ fun HomeScreen(
                 // Card 2: Active Travel PIN or Passes
                 BentoCard(
                     modifier = Modifier.weight(1f),
-                    onClick = onNavigateToActivePin,
+                    onClick = {
+                        if (activeTravelPin != null) {
+                            onNavigateToActivePin()
+                        } else {
+                            onNavigateToStudentPass()
+                        }
+                    },
                     backgroundColor = if (activeTravelPin != null) SurfaceContainerLowLight else SurfaceContainerLowestLight
                 ) {
                     Column(
@@ -379,6 +403,330 @@ fun HomeScreen(
                             fontSize = 11.sp,
                             color = OutlineLight
                         )
+                    }
+                }
+            }
+        }
+
+        // 3.5 HubConnect Station & Airport Transit Assistant Card
+        item {
+            BentoCard(
+                onClick = onNavigateToHubConnect,
+                backgroundColor = SurfaceContainerLowestLight
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(SecondaryTransitBlue),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Train,
+                                contentDescription = "HubConnect",
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "HubConnect",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PrimaryLight
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(SecondaryContainerBlue)
+                                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                                ) {
+                                    Text(
+                                        text = "STATION / AIRPORT",
+                                        fontSize = 8.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "Catch your train or flight with zero-stress bus buffers",
+                                fontSize = 11.sp,
+                                color = OutlineLight
+                            )
+                        }
+                    }
+
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = "Open",
+                        tint = SecondaryTransitBlue,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        // 3.6 My Everyday Commutes (1-Tap Fast Booking)
+        item {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.Bolt,
+                            contentDescription = null,
+                            tint = SecondaryTransitBlue,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "My Everyday Commutes",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PrimaryLight
+                        )
+                    }
+                    Text(
+                        text = "1-Tap Express PIN",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = SecondaryTransitBlue
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    favoriteCommutes.forEach { commute ->
+                        BentoCard(
+                            modifier = Modifier.width(220.dp),
+                            onClick = { onFastBookCommute(commute) },
+                            backgroundColor = SurfaceContainerLowestLight
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(SecondaryContainerBlue)
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = commute.routeNumber,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color.White
+                                        )
+                                    }
+                                    Text(
+                                        text = "₹${commute.fare}",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = SecondaryTransitBlue
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    text = commute.name,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PrimaryLight
+                                )
+                                Text(
+                                    text = "${commute.fromStop.substringBefore(" ")} ➔ ${commute.toStop.substringBefore(" ")}",
+                                    fontSize = 10.sp,
+                                    color = OutlineLight,
+                                    maxLines = 1
+                                )
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(SecondaryTransitBlue)
+                                        .clickable { onFastBookCommute(commute) }
+                                        .padding(vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Bolt,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "1-Tap Book PIN",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3.7 Nashik Spiritual Hotpicks (Pilgrimage Corridors)
+        item {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = SeniorGold,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Nashik Spiritual Hotpicks",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PrimaryLight
+                        )
+                    }
+                    Text(
+                        text = "Pilgrimage Lines",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = SeniorGold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    spiritualHotpicks.forEach { hotpick ->
+                        val isTrimbak = hotpick.id.contains("trimbak")
+                        BentoCard(
+                            modifier = Modifier.width(260.dp),
+                            onClick = { onFastBookCommute(hotpick) },
+                            backgroundColor = SurfaceContainerLowestLight
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(if (isTrimbak) SeniorGold else SecondaryTransitBlue)
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = if (isTrimbak) "JYOTIRLINGA EXPRESS" else "HERITAGE LOOP",
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color.White
+                                        )
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(SurfaceContainerLowLight)
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = if (isTrimbak) "Every 10 min" else "Continuous",
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = PrimaryLight
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    text = hotpick.name,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PrimaryLight
+                                )
+                                Text(
+                                    text = "${hotpick.fromStop.substringBefore(" ")} ➔ ${hotpick.toStop}",
+                                    fontSize = 11.sp,
+                                    color = OutlineLight,
+                                    maxLines = 1
+                                )
+
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column {
+                                        Text(text = "Corridor Fare", fontSize = 9.sp, color = OutlineLight)
+                                        Text(
+                                            text = "₹${hotpick.fare}",
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = if (isTrimbak) SeniorGold else SecondaryTransitBlue
+                                        )
+                                    }
+
+                                    Button(
+                                        onClick = { onFastBookCommute(hotpick) },
+                                        shape = RoundedCornerShape(8.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (isTrimbak) SeniorGold else SecondaryTransitBlue
+                                        ),
+                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(text = "Book ₹${hotpick.fare}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
